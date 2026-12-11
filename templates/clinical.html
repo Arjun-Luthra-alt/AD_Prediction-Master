@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% block title %}Clinical Risk Score — NeuroScan AI{% endblock %}
+{% block page_title %}Clinical Biomarker Risk Assessment{% endblock %}
+{% block page_subtitle %}32-feature HistGradientBoosting clinical classifier (95.35% Accuracy, 0.954 ROC-AUC) + CSV Batch Screening{% endblock %}
+
+{% block content %}
+<div class="tabs no-print">
+  <button type="button" class="tab-btn active" onclick="switchMode('single', this)">Single Patient Assessment</button>
+  <button type="button" class="tab-btn" onclick="switchMode('batch', this)">Batch CSV / ZIP Screening</button>
+</div>
+
+<div id="modeSingle" class="grid-asym">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+          <rect x="8" y="2" width="8" height="4" rx="1"/>
+        </svg>
+        Patient Clinical Parameters
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="loadSample('healthy')">Load Healthy Sample</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="loadSample('high_risk')">Load High-Risk Sample</button>
+      </div>
+    </div>
+
+    <form id="clinicalForm">
+      <div class="form-group">
+        <label for="clinPatientRef">Patient Reference ID</label>
+        <input class="form-control" type="text" id="clinPatientRef" name="patient_ref" value="CLINICAL-PT-01" />
+      </div>
+
+      <div class="tabs">
+        {% for grp in groups %}
+          <button type="button" class="tab-btn {% if loop.first %}active{% endif %}" onclick="switchFieldTab('{{ grp.id }}', this)">
+            {{ grp.title }}
+          </button>
+        {% endfor %}
+      </div>
+
+      {% for grp in groups %}
+      <div class="tab-panel {% if loop.first %}active{% endif %}" id="grp-{{ grp.id }}">
+        <div class="fields-grid">
+          {% for f in grp.fields %}
+          <div class="form-group">
+            <label for="f_{{ f.name }}">{{ f.label }}</label>
+            {% if f.type == 'select' %}
+              <select class="form-control" id="f_{{ f.name }}" name="{{ f.name }}">
+                {% for val, lbl in f.options %}
+                  <option value="{{ val }}" {% if val == f.default %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+              </select>
+            {% else %}
+              <input class="form-control" type="number" id="f_{{ f.name }}" name="{{ f.name }}"
+                step="{{ f.step }}" min="{{ f.min }}" max="{{ f.max }}" value="{{ f.default }}" required />
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+
+      <button type="submit" class="btn btn-accent btn-block" id="clinBtn" style="margin-top:8px;">
+        Calculate Alzheimer's Risk Probability
+      </button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+        </svg>
+        Clinical Risk Assessment Output
+      </div>
+      <button type="button" class="btn btn-outline btn-sm no-print" onclick="window.print()">Print Report</button>
+    </div>
+
+    <div id="clinPlaceholder" style="padding:56px 18px;text-align:center;color:var(--text-muted);">
+      Enter patient metrics or click <strong>Load Healthy Sample</strong> / <strong>Load High-Risk Sample</strong>, then run assessment.
+    </div>
+
+    <div id="clinResultArea" class="hidden">
+      <div id="clinGaugeChart"></div>
+
+      <div style="text-align:center;margin:10px 0 18px;">
+        <span id="clinRiskBadge" class="badge badge-info" style="font-size:0.9rem;padding:7px 14px;">—</span>
+        <div id="clinRiskTitle" style="font-size:1.15rem;font-weight:700;margin-top:8px;">—</div>
+      </div>
+
+      <div style="font-size:0.86rem;font-weight:700;margin-bottom:8px;">
+        Patient Cognitive &amp; Functional Scores vs. Dataset Cohort Means
+      </div>
+      <div id="clinCompareChart" class="chart-box"></div>
+    </div>
+  </div>
+</div>
+
+<div id="modeBatch" class="hidden">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Upload Clinical Patient CSV / ZIP</div>
+      </div>
+      <p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:14px;">
+        Upload a CSV matching <code>data/alzheimers_disease_data.csv</code> (evaluates up to 500 patients per batch).
+      </p>
+      <form id="batchForm">
+        <div class="form-group">
+          <input class="form-control" type="file" name="csv_file" accept=".csv,.zip" required />
+        </div>
+        <button type="submit" class="btn btn-primary" id="batchBtn">Run Batch Screening</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Batch Screening Summary</div>
+      </div>
+      <div id="batchSummaryBox" style="color:var(--text-muted);">Upload a CSV to view AD risk distribution chart.</div>
+      <div id="batchDonutChart"></div>
+    </div>
+  </div>
+
+  <div class="card hidden" id="batchTableCard">
+    <div class="card-header">
+      <div class="card-title">Batch Prediction Table (First 100 Rows)</div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>#</th><th>Patient ID</th><th>Age</th><th>MMSE</th><th>ADL</th><th>AD Probability</th><th>Prediction</th></tr>
+        </thead>
+        <tbody id="batchTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function switchMode(mode, btn) {
+    document.querySelectorAll(".tabs .tab-btn").forEach((b) => {
+      if (b.parentElement.classList.contains("no-print")) b.classList.remove("active");
+    });
+    btn.classList.add("active");
+    document.getElementById("modeSingle").classList.toggle("hidden", mode !== "single");
+    document.getElementById("modeBatch").classList.toggle("hidden", mode !== "batch");
+  }
+
+  function switchFieldTab(grpId, btn) {
+    btn.parentElement.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelectorAll("#clinicalForm .tab-panel").forEach((p) => p.classList.remove("active"));
+    document.getElementById("grp-" + grpId).classList.add("active");
+  }
+
+  async function loadSample(kind) {
+    const resp = await fetch(`/api/clinical-sample/${kind}`);
+    const data = await resp.json();
+    if (!resp.ok) {
+      alert(data.error || "Could not load sample.");
+      return;
+    }
+    Object.keys(data).forEach((k) => {
+      const el = document.getElementById("f_" + k);
+      if (el) el.value = data[k];
+    });
+    if (data.patient_ref) document.getElementById("clinPatientRef").value = data.patient_ref;
+    submitClinicalForm();
+  }
+
+  document.getElementById("clinicalForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitClinicalForm();
+  });
+
+  async function submitClinicalForm() {
+    const btn = document.getElementById("clinBtn");
+    const oldText = btn.textContent;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Evaluating Risk...';
+
+    const fd = new FormData(document.getElementById("clinicalForm"));
+    const payload = {};
+    fd.forEach((v, k) => { payload[k] = v; });
+
+    try {
+      const resp = await fetch("{{ url_for('api_predict_clinical') }}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        alert(data.error || "Prediction failed.");
+        return;
+      }
+      renderClinicalResult(data);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = oldText;
+    }
+  }
+
+  function renderClinicalResult(data) {
+    document.getElementById("clinPlaceholder").classList.add("hidden");
+    document.getElementById("clinResultArea").classList.remove("hidden");
+
+    NeuroCharts.renderGauge("clinGaugeChart", data.ad_probability, data.risk_tier);
+    const badge = document.getElementById("clinRiskBadge");
+    badge.className = "badge " + (data.ad_probability >= 0.65 ? "badge-danger" : (data.ad_probability >= 0.35 ? "badge-warning" : "badge-success"));
+    badge.textContent = data.risk_tier;
+    document.getElementById("clinRiskTitle").textContent = data.predicted_label;
+
+    const pt = data.patient_key_metrics;
+    const refs = data.references || {};
+    const h = refs.healthy || { MMSE: 16.2, FunctionalAssessment: 5.8, ADL: 5.7 };
+    const ad = refs.ad || { MMSE: 11.9, FunctionalAssessment: 3.6, ADL: 3.6 };
+
+    NeuroCharts.renderVerticalBarComparison(
+      "clinCompareChart",
+      ["MMSE (0-30)", "Func. Assess (0-10)", "ADL (0-10)"],
+      [
+        { name: "Current Patient", color: "#0ea5e9", data: [pt.MMSE, pt.FunctionalAssessment, pt.ADL] },
+        { name: "Healthy Mean", color: "#10b981", data: [h.MMSE, h.FunctionalAssessment, h.ADL] },
+        { name: "AD Cohort Mean", color: "#ef4444", data: [ad.MMSE, ad.FunctionalAssessment, ad.ADL] }
+      ],
+      { maxY: 30 }
+    );
+  }
+
+  document.getElementById("batchForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("batchBtn");
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Running Batch...';
+    try {
+      const fd = new FormData(e.target);
+      const resp = await fetch("{{ url_for('api_predict_clinical_csv') }}", { method: "POST", body: fd });
+      const data = await resp.json();
+      if (!resp.ok) {
+        alert(data.error || "Batch prediction failed.");
+        return;
+      }
+      document.getElementById("batchSummaryBox").innerHTML = `
+        <strong>Evaluated:</strong> ${data.total_evaluated} patients &nbsp;|&nbsp;
+        <strong>Mean AD Risk:</strong> ${(data.mean_probability * 100).toFixed(1)}%
+      `;
+      NeuroCharts.renderDonutChart("batchDonutChart", [
+        { label: "No AD (Low Risk)", value: data.ad_negative, color: "#10b981" },
+        { label: "AD Positive", value: data.ad_positive, color: "#ef4444" }
+      ], "Patients");
+
+      const tbody = document.getElementById("batchTableBody");
+      tbody.innerHTML = "";
+      data.rows.forEach((r) => {
+        const tr = document.createElement("tr");
+        const badgeCls = r.predicted_diagnosis === 1 ? "badge-danger" : "badge-success";
+        tr.innerHTML = `
+          <td>${r.row}</td>
+          <td>${r.PatientID}</td>
+          <td>${r.Age}</td>
+          <td>${r.MMSE}</td>
+          <td>${r.ADL}</td>
+          <td><strong>${(r.ad_probability * 100).toFixed(1)}%</strong></td>
+          <td><span class="badge ${badgeCls}">${r.predicted_label}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+      document.getElementById("batchTableCard").classList.remove("hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Run Batch Screening";
+    }
+  });
+</script>
+{% endblock %}

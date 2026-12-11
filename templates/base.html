@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}NeuroScan AI — Alzheimer's Disease Prediction{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9.5 2a3.5 3.5 0 0 0-3.3 4.7A3.5 3.5 0 0 0 4 10a3.5 3.5 0 0 0 1.4 2.8A3.5 3.5 0 0 0 7 18.5 3.5 3.5 0 0 0 12 20V2.8A3.5 3.5 0 0 0 9.5 2Z"/>
+            <path d="M14.5 2a3.5 3.5 0 0 1 3.3 4.7A3.5 3.5 0 0 1 20 10a3.5 3.5 0 0 1-1.4 2.8A3.5 3.5 0 0 1 17 18.5 3.5 3.5 0 0 1 12 20V2.8A3.5 3.5 0 0 1 14.5 2Z"/>
+          </svg>
+        </div>
+        <div>
+          <strong>NeuroScan AI</strong>
+          <span>Alzheimer's Decision Suite</span>
+        </div>
+      </div>
+
+      <nav class="nav-links">
+        <a href="{{ url_for('dashboard') }}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/>
+            <rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>
+          </svg>
+          Dashboard
+        </a>
+        <a href="{{ url_for('mri_page') }}" class="nav-item {% if active_page == 'mri' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"/><path d="M8 12a4 4 0 0 1 8 0"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>
+          </svg>
+          MRI Scan Classifier
+        </a>
+        <a href="{{ url_for('clinical_page') }}" class="nav-item {% if active_page == 'clinical' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+            <rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 14l2 2 4-4"/>
+          </svg>
+          Clinical Risk Score
+        </a>
+        <a href="{{ url_for('analytics_page') }}" class="nav-item {% if active_page == 'analytics' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-7"/>
+          </svg>
+          Model Analytics
+        </a>
+        <a href="{{ url_for('history_page') }}" class="nav-item {% if active_page == 'history' %}active{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+          </svg>
+          Patient History
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div class="user-avatar">{{ (session.get('user_name') or 'U')[0] | upper }}</div>
+          <div class="user-meta">
+            <strong>{{ session.get('user_name', 'User') }}</strong>
+            <span>{{ session.get('user_role', 'Member') }}</span>
+          </div>
+        </div>
+        <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm btn-block" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.16);color:#f8fafc;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Sign Out
+        </a>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="menu-btn" id="menuToggle" aria-label="Toggle Menu">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+          </button>
+          <div class="topbar-title">
+            <h1>{% block page_title %}Overview{% endblock %}</h1>
+            <p>{% block page_subtitle %}Multimodal Alzheimer's Disease Screening Platform{% endblock %}</p>
+          </div>
+        </div>
+        <div class="topbar-actions no-print">
+          {% block top_actions %}
+          <a href="{{ url_for('mri_page') }}" class="btn btn-primary btn-sm">+ New MRI Scan</a>
+          <a href="{{ url_for('clinical_page') }}" class="btn btn-outline btn-sm">+ Clinical Check</a>
+          {% endblock %}
+        </div>
+      </header>
+
+      <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for cat, msg in messages %}
+              <div class="alert alert-{{ 'error' if cat == 'error' else 'success' }}">{{ msg }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Account — NeuroScan AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="auth-page">
+    <section class="auth-hero">
+      <div>
+        <div class="brand-pill">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9.5 2a3.5 3.5 0 0 0-3.3 4.7A3.5 3.5 0 0 0 4 10a3.5 3.5 0 0 0 1.4 2.8A3.5 3.5 0 0 0 7 18.5 3.5 3.5 0 0 0 12 20V2.8A3.5 3.5 0 0 0 9.5 2Z"/>
+            <path d="M14.5 2a3.5 3.5 0 0 1 3.3 4.7A3.5 3.5 0 0 1 20 10a3.5 3.5 0 0 1-1.4 2.8A3.5 3.5 0 0 1 17 18.5 3.5 3.5 0 0 1 12 20V2.8A3.5 3.5 0 0 1 14.5 2Z"/>
+          </svg>
+          NeuroScan AI • Registration
+        </div>
+        <h1>Clinical &amp; Neuroimaging AI Workspace</h1>
+        <p class="lead">
+          Create your personal researcher, student, or clinician workspace to run MRI dementia staging, clinical biomarker scoring, and export evaluation history.
+        </p>
+
+        <div class="hero-metrics">
+          <div class="hero-stat">
+            <div class="val">4 Stages</div>
+            <div class="lbl">Non to Moderate Dementia</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">32 Biomarkers</div>
+            <div class="lbl">MMSE, ADL &amp; Lipid Panel</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">Live Saliency</div>
+            <div class="lbl">AlexNet Gradient Heatmaps</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-mri-strip">
+        {% for s in samples %}
+        <div class="hero-mri-card">
+          <img src="{{ url_for('serve_public_sample_mri', cls=s.class, filename=s.filename) }}" alt="{{ s.label }}" />
+          <span>{{ s.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-box">
+        <h2>Create Account</h2>
+        <p class="subtitle">Register to store and review your MRI and clinical predictions.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for cat, msg in messages %}
+              <div class="alert alert-{{ 'error' if cat == 'error' else 'success' }}">{{ msg }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('signup') }}">
+          <div class="form-group">
+            <label for="full_name">Full Name</label>
+            <input class="form-control" type="text" id="full_name" name="full_name" placeholder="e.g. Tisha Luthra" required />
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email Address</label>
+            <input class="form-control" type="email" id="email" name="email" placeholder="name@example.com" required />
+          </div>
+
+          <div class="form-group">
+            <label for="role">Role</label>
+            <select class="form-control" id="role" name="role">
+              <option value="BTech CSE Student">BTech CSE Student</option>
+              <option value="Project Evaluator">Project Evaluator</option>
+              <option value="Clinician / Neurologist">Clinician / Neurologist</option>
+              <option value="ML Researcher">ML Researcher</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="pw1">Password (min 6 characters)</label>
+            <div class="input-password-wrap">
+              <input class="form-control" type="password" id="pw1" name="password" minlength="6" required />
+              <button type="button" class="eye-btn" data-toggle-pw="pw1" aria-label="Show password">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="pw2">Confirm Password</label>
+            <input class="form-control" type="password" id="pw2" name="confirm_password" minlength="6" required />
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Create Account &amp; Enter</button>
+        </form>
+
+        <p style="margin-top:20px;text-align:center;font-size:0.9rem;color:#64748b;">
+          Already have an account?
+          <a href="{{ url_for('login') }}" style="color:#0284c7;font-weight:700;">Sign in here</a>
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

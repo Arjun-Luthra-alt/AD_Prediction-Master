@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Patient History — NeuroScan AI{% endblock %}
+{% block page_title %}Patient Screening History{% endblock %}
+{% block page_subtitle %}Audit log of all MRI classifications and clinical risk evaluations saved in SQLite{% endblock %}
+
+{% block top_actions %}
+<a href="{{ url_for('api_history_export') }}" class="btn btn-outline btn-sm">Export History CSV</a>
+<a href="{{ url_for('mri_page') }}" class="btn btn-primary btn-sm">+ New MRI Scan</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:22px;">
+  <div class="card-header">
+    <div class="card-title">MRI Scan Assessments ({{ mri_rows | length }})</div>
+  </div>
+  {% if mri_rows %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Scan</th>
+          <th>Saliency</th>
+          <th>Reference</th>
+          <th>Predicted Stage</th>
+          <th>Confidence</th>
+          <th>Notes</th>
+          <th>Timestamp</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in mri_rows %}
+        <tr id="row-mri-{{ r.id }}">
+          <td><img class="thumb-sm" src="{{ url_for('serve_upload', filename=r.image_filename) }}" alt="MRI" /></td>
+          <td><img class="thumb-sm" src="{{ url_for('serve_upload', filename=r.saliency_filename) }}" alt="Saliency" /></td>
+          <td><strong>{{ r.patient_ref }}</strong></td>
+          <td><span class="badge badge-info">{{ r.predicted_class.replace('_', ' ') }}</span></td>
+          <td><strong>{{ "%.2f"|format(r.confidence * 100) }}%</strong></td>
+          <td style="color:var(--text-muted);">{{ r.notes or '—' }}</td>
+          <td style="color:var(--text-muted);font-size:0.8rem;">{{ r.created_at }}</td>
+          <td>
+            <button type="button" class="btn btn-danger-outline btn-sm" onclick="deleteRec('mri', {{ r.id }})">Delete</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p style="color:var(--text-muted);padding:16px 0;">No MRI assessments recorded yet.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Clinical Risk Assessments ({{ clin_rows | length }})</div>
+  </div>
+  {% if clin_rows %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Reference</th>
+          <th>Age</th>
+          <th>MMSE</th>
+          <th>Func. Assess</th>
+          <th>ADL</th>
+          <th>Risk Probability</th>
+          <th>Outcome</th>
+          <th>Timestamp</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in clin_rows %}
+        <tr id="row-clinical-{{ c.id }}">
+          <td><strong>{{ c.patient_ref }}</strong></td>
+          <td>{{ "%.0f"|format(c.age) }}</td>
+          <td>{{ "%.1f"|format(c.mmse) }}</td>
+          <td>{{ "%.1f"|format(c.functional_assessment) }}</td>
+          <td>{{ "%.1f"|format(c.adl) }}</td>
+          <td><strong>{{ "%.1f"|format(c.ad_probability * 100) }}%</strong></td>
+          <td>
+            <span class="badge {{ 'badge-danger' if c.predicted_diagnosis == 1 else 'badge-success' }}">
+              {{ c.predicted_label }}
+            </span>
+          </td>
+          <td style="color:var(--text-muted);font-size:0.8rem;">{{ c.created_at }}</td>
+          <td>
+            <button type="button" class="btn btn-danger-outline btn-sm" onclick="deleteRec('clinical', {{ c.id }})">Delete</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p style="color:var(--text-muted);padding:16px 0;">No clinical risk assessments recorded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function deleteRec(kind, id) {
+    const resp = await fetch("{{ url_for('api_history_delete') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind, id })
+    });
+    if (resp.ok) {
+      const row = document.getElementById(`row-${kind}-${id}`);
+      if (row) row.remove();
+    }
+  }
+</script>
+{% endblock %}

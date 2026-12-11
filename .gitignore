@@ -1,0 +1,18 @@
+# Large datasets & regenerated feature caches (>100 MB GitHub limit)
+Image/
+AlexNet-fine-tune-fc-last-conv-lr1e-4
+data/mri_features_cache.npz
+
+# Runtime instance secrets, local SQLite DB & user upload outputs
+instance/
+uploads/
+
+# Python & OS artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.DS_Store
+Thumbs.db
+.venv/
+venv/

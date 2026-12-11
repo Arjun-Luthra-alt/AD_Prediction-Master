@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Model Analytics — NeuroScan AI{% endblock %}
+{% block page_title %}Model Evaluation &amp; Architecture Analytics{% endblock %}
+{% block page_subtitle %}Training curves, held-out confusion matrices, per-class F1 scores, and clinical feature importances{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:22px;">
+  <div class="card-header">
+    <div class="card-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="9" y="15" width="6" height="6" rx="1"/>
+        <path d="M6 9v3h12V9M12 12v3"/>
+      </svg>
+      System Pipeline Architecture (Dual-Modality Ensemble)
+    </div>
+    <span class="badge badge-info">B.Tech CSE Major Project</span>
+  </div>
+  <div style="overflow-x:auto;">
+    <svg viewBox="0 0 920 155" width="100%" style="min-width:660px;height:auto;">
+      <rect x="10" y="20" width="175" height="52" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+      <text x="97" y="42" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">2D MRI Scan (128×128)</text>
+      <text x="97" y="59" text-anchor="middle" font-size="10.5" fill="#475569">6,400 Scans • 4 Classes</text>
+
+      <line x1="185" y1="36" x2="245" y2="28" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <line x1="185" y1="56" x2="245" y2="88" stroke="#64748b" stroke-width="1.8"/>
+
+      <rect x="245" y="8" width="215" height="46" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.5"/>
+      <text x="352" y="29" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">AlexNet2D Transfer (conv5)</text>
+      <text x="352" y="45" text-anchor="middle" font-size="10" fill="#475569">224×224 • 9,216-d → MLP (96.88%)</text>
+
+      <rect x="245" y="66" width="215" height="46" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.5"/>
+      <text x="352" y="87" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Spatial PCA + RBF-SVC</text>
+      <text x="352" y="103" text-anchor="middle" font-size="10" fill="#475569">48×48 → PCA-300 → SVC (97.19%)</text>
+
+      <line x1="460" y1="31" x2="520" y2="56" stroke="#64748b" stroke-width="1.8"/>
+      <line x1="460" y1="89" x2="520" y2="62" stroke="#64748b" stroke-width="1.8"/>
+
+      <rect x="520" y="34" width="180" height="52" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+      <text x="610" y="56" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">MRI Blend (α = 0.4)</text>
+      <text x="610" y="73" text-anchor="middle" font-size="10.5" fill="#1d4ed8">98.54% Acc • 0.974 Macro-F1</text>
+
+      <rect x="740" y="34" width="170" height="106" rx="10" fill="#0b132b"/>
+      <text x="825" y="62" text-anchor="middle" font-size="12" font-weight="700" fill="#38bdf8">NeuroScan Flask UI</text>
+      <text x="825" y="82" text-anchor="middle" font-size="10" fill="#cbd5e1">SQLite Auth &amp; History</text>
+      <text x="825" y="99" text-anchor="middle" font-size="10" fill="#cbd5e1">AlexNet Gradient Saliency</text>
+      <text x="825" y="116" text-anchor="middle" font-size="10" fill="#cbd5e1">Interactive SVG Charts</text>
+
+      <rect x="10" y="96" width="175" height="50" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+      <text x="97" y="117" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Clinical CSV (2,149 pts)</text>
+      <text x="97" y="133" text-anchor="middle" font-size="10" fill="#475569">32 Features (MMSE, ADL...)</text>
+
+      <line x1="185" y1="126" x2="520" y2="126" stroke="#64748b" stroke-width="1.8"/>
+      <rect x="520" y="100" width="180" height="48" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+      <text x="610" y="121" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">HistGradientBoosting</text>
+      <text x="610" y="137" text-anchor="middle" font-size="10.5" fill="#047857">95.35% Acc • 0.954 ROC-AUC</text>
+
+      <line x1="700" y1="60" x2="740" y2="72" stroke="#64748b" stroke-width="1.8"/>
+      <line x1="700" y1="124" x2="740" y2="108" stroke="#64748b" stroke-width="1.8"/>
+    </svg>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">AlexNet2D Training Progression (50 Epochs)</div>
+    </div>
+    <div id="trainingCurveChart" class="chart-box"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Top 10 Clinical Predictors (Permutation ROC-AUC)</div>
+    </div>
+    <div id="allClinFeatChart" class="chart-box"></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">MRI Ensemble Confusion Matrix (960 Held-Out Test Scans)</div>
+    </div>
+    <div id="mriCmBox"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Clinical Model Confusion Matrix (430 Held-Out Patients)</div>
+    </div>
+    <div id="clinCmBox" style="margin-bottom:18px;"></div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>MRI Class</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>Support</th></tr>
+        </thead>
+        <tbody>
+          {% for cls in mri_metrics.classes %}
+            {% set rep = mri_metrics.test_metrics.Ensemble.classification_report[cls] %}
+            <tr>
+              <td><strong>{{ cls.replace('_', ' ') }}</strong></td>
+              <td>{{ "%.2f"|format(rep.precision * 100) }}%</td>
+              <td>{{ "%.2f"|format(rep.recall * 100) }}%</td>
+              <td><strong>{{ "%.2f"|format(rep['f1-score'] * 100) }}%</strong></td>
+              <td>{{ rep.support | int }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const mriMetrics = {{ mri_metrics | tojson }};
+  const clinMetrics = {{ clinical_metrics | tojson }};
+
+  NeuroCharts.renderDualLineChart("trainingCurveChart", mriMetrics.alexnet_history || []);
+
+  const top10 = clinMetrics.top_features.map((f) => ({
+    label: f.feature,
+    value: f.importance,
+    displayValue: f.importance.toFixed(4),
+    color: "#0ea5e9"
+  }));
+  NeuroCharts.renderHorizontalBars("allClinFeatChart", top10, { labelWidth: 175 });
+
+  NeuroCharts.renderConfusionMatrix("mriCmBox", mriMetrics.classes, mriMetrics.test_metrics.Ensemble.confusion_matrix);
+  NeuroCharts.renderConfusionMatrix("clinCmBox", ["No AD (0)", "AD (1)"], clinMetrics.test_metrics.confusion_matrix);
+</script>
+{% endblock %}

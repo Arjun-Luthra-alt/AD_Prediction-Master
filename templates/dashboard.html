@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — NeuroScan AI{% endblock %}
+{% block page_title %}Diagnostic Overview &amp; 3D Brain Explorer{% endblock %}
+{% block page_subtitle %}Interactive 360° Cranial &amp; Alzheimer's Deficiency Visualizer, Live KPIs, and Model Benchmarks{% endblock %}
+
+{% block content %}
+<div class="grid-4">
+  <div class="card kpi-card">
+    <div>
+      <div class="kpi-label">MRI Ensemble Accuracy</div>
+      <div class="kpi-value">{{ "%.2f"|format(mri_metrics.test_metrics.Ensemble.accuracy * 100) }}%</div>
+      <div class="kpi-sub">960 held-out 4-class scans</div>
+    </div>
+    <div class="kpi-icon tone-blue">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="9"/><path d="M8 12a4 4 0 0 1 8 0"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="card kpi-card">
+    <div>
+      <div class="kpi-label">Clinical Model Accuracy</div>
+      <div class="kpi-value">{{ "%.2f"|format(clinical_metrics.test_metrics.accuracy * 100) }}%</div>
+      <div class="kpi-sub">ROC-AUC {{ "%.3f"|format(clinical_metrics.test_metrics.roc_auc) }} (HistGB)</div>
+    </div>
+    <div class="kpi-icon tone-teal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="card kpi-card">
+    <div>
+      <div class="kpi-label">Your MRI Scans Run</div>
+      <div class="kpi-value">{{ mri_total }}</div>
+      <div class="kpi-sub">Saved with AlexNet saliency</div>
+    </div>
+    <div class="kpi-icon tone-indigo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="card kpi-card">
+    <div>
+      <div class="kpi-label">Your Clinical Checks</div>
+      <div class="kpi-value">{{ clin_total }}</div>
+      <div class="kpi-sub">32-feature risk assessments</div>
+    </div>
+    <div class="kpi-icon tone-amber">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<!-- Centerpiece 360-Degree Interactive 3D Skull & Alzheimer's Deficiency Explorer -->
+<section class="card explorer-card">
+  <div class="explorer-grid">
+    <div class="explorer-viewport">
+      <div class="viewport-hud-top">
+        <div class="hud-chip">
+          360° Interactive Cranium &amp; Brain Explorer — Drag to Rotate • Scroll to Zoom • Click Glowing Corners
+        </div>
+        <div class="hud-chip" id="hudAngles">360° Yaw: 33° • Pitch: 10° • Zoom: 100%</div>
+      </div>
+
+      <div class="canvas-stack">
+        <canvas id="brain3dCanvas"></canvas>
+        <canvas id="brain3dHud"></canvas>
+      </div>
+
+      <div class="viewport-controls">
+        <div class="pill-group">
+          <span style="font-size:0.75rem;color:#94a3b8;font-weight:700;margin-right:4px;">DEMENTIA STAGE:</span>
+          <button type="button" class="ctrl-pill stage-pill" data-stage="healthy">Healthy</button>
+          <button type="button" class="ctrl-pill stage-pill" data-stage="very_mild">Very Mild</button>
+          <button type="button" class="ctrl-pill stage-pill active" data-stage="mild">Mild AD</button>
+          <button type="button" class="ctrl-pill stage-pill" data-stage="moderate">Moderate AD</button>
+        </div>
+
+        <div class="pill-group">
+          <button type="button" class="ctrl-pill mode-pill active" data-mode="glossy">3D Brain + Blue Skull</button>
+          <button type="button" class="ctrl-pill mode-pill" data-mode="sagittal">Sagittal Cross-Section</button>
+          <button type="button" class="ctrl-pill mode-pill" data-mode="cutaway">In-Skull + Muscles</button>
+          <button type="button" class="ctrl-pill mode-pill" data-mode="full">Full Skull + Muscles</button>
+        </div>
+
+        <div class="pill-group">
+          <button type="button" class="ctrl-pill" data-cam="front">Front</button>
+          <button type="button" class="ctrl-pill" data-cam="left">Cutaway Side</button>
+          <button type="button" class="ctrl-pill" data-cam="right">Muscles Side</button>
+          <button type="button" class="ctrl-pill" data-cam="top">Top</button>
+          <button type="button" class="ctrl-pill" data-cam="back">Back</button>
+          <button type="button" class="ctrl-pill active" id="toggleSpinBtn">Pause 360° Spin</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="explorer-inspector">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-warning" id="inspStageBadge">Mild Dementia (Early AD)</span>
+          <span style="font-size:0.76rem;font-weight:700;color:#64748b;" id="inspAtrophyTag">Temporal-Parietal Atrophy</span>
+        </div>
+        <p style="font-size:0.82rem;color:#475569;margin-top:8px;" id="inspStageSummary"></p>
+
+        <div style="margin-top:12px;">
+          <div style="font-size:0.75rem;font-weight:700;color:#64748b;text-transform:uppercase;">Select Vulnerability Corner</div>
+          <div class="region-chips">
+            <button type="button" class="region-chip active" data-region="hippocampus">Hippocampus</button>
+            <button type="button" class="region-chip" data-region="entorhinal">Entorhinal</button>
+            <button type="button" class="region-chip" data-region="prefrontal">Prefrontal</button>
+            <button type="button" class="region-chip" data-region="parietal">Parietal Lobe</button>
+            <button type="button" class="region-chip" data-region="ventricles">Ventricles</button>
+            <button type="button" class="region-chip" data-region="precuneus">Precuneus</button>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;">
+            <h3 id="inspName" style="font-size:1.18rem;font-weight:700;">Hippocampus</h3>
+            <span id="inspRiskPct" style="font-size:0.84rem;font-weight:700;color:#dc2626;">88% Deficiency Risk</span>
+          </div>
+          <div id="inspCorner" style="font-size:0.8rem;color:#0284c7;font-weight:600;">Medial Temporal Core</div>
+          <div class="risk-meter-track">
+            <div class="risk-meter-fill" id="inspRiskBar" style="width:88%;background:#ef4444;"></div>
+          </div>
+        </div>
+
+        <div style="display:grid;gap:8px;margin-top:10px;">
+          <div class="info-block">
+            <strong>Alzheimer's Pathology &amp; Deficiency</strong>
+            <span id="inspPathology"></span>
+          </div>
+          <div class="info-block">
+            <strong>Clinical Symptoms &amp; Risk Indicators</strong>
+            <span id="inspSymptoms"></span>
+          </div>
+          <div class="info-block">
+            <strong>MRI Signal &amp; Linked Dataset Features</strong>
+            <div id="inspMriCue" style="margin-bottom:6px;"></div>
+            <div id="inspBiomarkers"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;">
+        <a href="{{ url_for('mri_page') }}" class="btn btn-primary btn-sm" style="flex:1;">Classify Real MRI Scan</a>
+        <a href="{{ url_for('clinical_page') }}" class="btn btn-accent btn-sm" style="flex:1;">Run Clinical Score</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/>
+        </svg>
+        Model Performance Benchmark (%)
+      </div>
+      <a href="{{ url_for('analytics_page') }}" class="btn btn-outline btn-sm">Deep Dive</a>
+    </div>
+    <div id="dashModelChart" class="chart-box"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 3"/>
+        </svg>
+        MRI Dataset Class Distribution (6,400 Scans)
+      </div>
+      <a href="{{ url_for('mri_page') }}" class="btn btn-primary btn-sm">Run MRI Scan</a>
+    </div>
+    <div id="dashDonutChart" class="chart-box"></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/>
+        </svg>
+        Top Clinical Predictors (Permutation ROC-AUC)
+      </div>
+      <a href="{{ url_for('clinical_page') }}" class="btn btn-accent btn-sm">Run Clinical Check</a>
+    </div>
+    <div id="dashFeatChart" class="chart-box"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+        </svg>
+        Recent Screening Activity
+      </div>
+      <a href="{{ url_for('history_page') }}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    {% if mri_rows or clin_rows %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Type</th><th>Reference</th><th>Prediction</th><th>Score</th><th>Time</th></tr>
+          </thead>
+          <tbody>
+            {% for r in mri_rows %}
+              <tr>
+                <td><span class="badge badge-info">MRI</span></td>
+                <td>{{ r.patient_ref }}</td>
+                <td><strong>{{ r.predicted_class.replace('_', ' ') }}</strong></td>
+                <td>{{ "%.1f"|format(r.confidence * 100) }}%</td>
+                <td style="color:var(--text-muted);font-size:0.78rem;">{{ r.created_at }}</td>
+              </tr>
+            {% endfor %}
+            {% for c in clin_rows %}
+              <tr>
+                <td><span class="badge badge-neutral">Clinical</span></td>
+                <td>{{ c.patient_ref }}</td>
+                <td><strong>{{ c.predicted_label }}</strong></td>
+                <td>{{ "%.1f"|format(c.ad_probability * 100) }}%</td>
+                <td style="color:var(--text-muted);font-size:0.78rem;">{{ c.created_at }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div style="padding:36px 18px;text-align:center;color:var(--text-muted);">
+        <p style="margin-bottom:14px;">No predictions recorded under your account yet.</p>
+        <a href="{{ url_for('mri_page') }}" class="btn btn-primary btn-sm">Analyze Your First MRI Scan</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/brain3d.js') }}"></script>
+<script>
+  initBrain3DExplorer();
+
+  const mriMetrics = {{ mri_metrics | tojson }};
+  const clinMetrics = {{ clinical_metrics | tojson }};
+  const mriCounts = {{ mri_counts | tojson }};
+
+  NeuroCharts.renderVerticalBarComparison(
+    "dashModelChart",
+    ["AlexNet2D", "SpatialSVC", "MRI Ensemble", "Clinical LogReg", "Clinical RF", "Clinical HistGB"],
+    [
+      {
+        name: "Accuracy (%)",
+        color: "#0ea5e9",
+        data: [
+          mriMetrics.test_metrics.AlexNet2D_Transfer.accuracy * 100,
+          mriMetrics.test_metrics.SpatialPCA_SVC.accuracy * 100,
+          mriMetrics.test_metrics.Ensemble.accuracy * 100,
+          clinMetrics.cv_summary.LogisticRegression.cv_accuracy * 100,
+          clinMetrics.cv_summary.RandomForest.cv_accuracy * 100,
+          clinMetrics.test_metrics.accuracy * 100
+        ]
+      },
+      {
+        name: "F1 / Macro-F1 (%)",
+        color: "#14b8a6",
+        data: [
+          mriMetrics.test_metrics.AlexNet2D_Transfer.macro_f1 * 100,
+          mriMetrics.test_metrics.SpatialPCA_SVC.macro_f1 * 100,
+          mriMetrics.test_metrics.Ensemble.macro_f1 * 100,
+          clinMetrics.cv_summary.LogisticRegression.cv_f1 * 100,
+          clinMetrics.cv_summary.RandomForest.cv_f1 * 100,
+          clinMetrics.test_metrics.f1 * 100
+        ]
+      }
+    ],
+    { maxY: 100, suffix: "%" }
+  );
+
+  const palette = {
+    Non_Demented: "#10b981",
+    Very_Mild_Demented: "#0ea5e9",
+    Mild_Demented: "#f59e0b",
+    Moderate_Demented: "#ef4444"
+  };
+  const donutSegs = Object.keys(mriCounts).map((k) => ({
+    label: k.replace(/_/g, " "),
+    value: mriCounts[k],
+    color: palette[k] || "#6366f1"
+  }));
+  NeuroCharts.renderDonutChart("dashDonutChart", donutSegs, "Total Scans");
+
+  const topFeats = clinMetrics.top_features.slice(0, 6).map((f) => ({
+    label: f.feature,
+    value: f.importance,
+    displayValue: f.importance.toFixed(4),
+    color: "#14b8a6"
+  }));
+  NeuroCharts.renderHorizontalBars("dashFeatChart", topFeats, { labelWidth: 165 });
+</script>
+{% endblock %}

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — NeuroScan AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="auth-page">
+    <section class="auth-hero">
+      <div>
+        <div class="brand-pill">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9.5 2a3.5 3.5 0 0 0-3.3 4.7A3.5 3.5 0 0 0 4 10a3.5 3.5 0 0 0 1.4 2.8A3.5 3.5 0 0 0 7 18.5 3.5 3.5 0 0 0 12 20V2.8A3.5 3.5 0 0 0 9.5 2Z"/>
+            <path d="M14.5 2a3.5 3.5 0 0 1 3.3 4.7A3.5 3.5 0 0 1 20 10a3.5 3.5 0 0 1-1.4 2.8A3.5 3.5 0 0 1 17 18.5 3.5 3.5 0 0 1 12 20V2.8A3.5 3.5 0 0 1 14.5 2Z"/>
+          </svg>
+          B.Tech CSE Major Project • NeuroScan AI
+        </div>
+        <h1>Multimodal Alzheimer's Disease Prediction &amp; Stage Diagnostics</h1>
+        <p class="lead">
+          Combines transfer-learned AlexNet2D + Spatial PCA-SVC brain MRI staging with HistGradientBoosting clinical biomarker assessment and live gradient saliency visualization.
+        </p>
+
+        <div class="hero-metrics">
+          <div class="hero-stat">
+            <div class="val">98.54%</div>
+            <div class="lbl">4-Class MRI Ensemble Accuracy</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">95.35%</div>
+            <div class="lbl">Clinical Biomarker Accuracy</div>
+          </div>
+          <div class="hero-stat">
+            <div class="val">8,549</div>
+            <div class="lbl">MRI Scans &amp; Patient Records</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:8px;font-weight:600;">
+          Preprocessed Brain MRI Reference Classes
+        </div>
+        <div class="hero-mri-strip">
+          {% for s in samples %}
+          <div class="hero-mri-card">
+            <img src="{{ url_for('serve_public_sample_mri', cls=s.class, filename=s.filename) }}" alt="{{ s.label }}" />
+            <span>{{ s.label }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-box">
+        <h2>Welcome back</h2>
+        <p class="subtitle">Sign in to access the MRI classifier, clinical predictor, and analytics suite.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for cat, msg in messages %}
+              <div class="alert alert-{{ 'error' if cat == 'error' else 'success' }}">{{ msg }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('login') }}" id="loginForm">
+          <div class="form-group">
+            <label for="email">Email Address</label>
+            <input class="form-control" type="email" id="email" name="email" placeholder="name@example.com" required />
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div class="input-password-wrap">
+              <input class="form-control" type="password" id="password" name="password" placeholder="Enter your password" required />
+              <button type="button" class="eye-btn" data-toggle-pw="password" aria-label="Show password">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Sign In to Dashboard</button>
+        </form>
+
+        <div style="margin-top:16px;padding:14px;border:1px dashed #cbd5e1;border-radius:10px;background:#f8fafc;">
+          <div style="font-size:0.8rem;font-weight:700;color:#334155;margin-bottom:6px;">Quick Evaluator Access</div>
+          <div style="font-size:0.78rem;color:#64748b;margin-bottom:10px;">
+            Email: <code>evaluator@neuroscan.ai</code> &nbsp;|&nbsp; Password: <code>Password@123</code>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm btn-block" onclick="fillDemoLogin()">
+            Auto-Fill &amp; Sign In as Evaluator
+          </button>
+        </div>
+
+        <p style="margin-top:20px;text-align:center;font-size:0.9rem;color:#64748b;">
+          New to NeuroScan AI?
+          <a href="{{ url_for('signup') }}" style="color:#0284c7;font-weight:700;">Create an account</a>
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script>
+    function fillDemoLogin() {
+      document.getElementById("email").value = "evaluator@neuroscan.ai";
+      document.getElementById("password").value = "Password@123";
+      document.getElementById("loginForm").submit();
+    }
+  </script>
+</body>
+</html>
